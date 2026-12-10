@@ -152,8 +152,8 @@
 
 <script>
 import UserPack from "./components/list/userPack.vue";
-import ManagementShortcuts from "@/features/vaghtin/Dashboard.vue";
-import { isVaghtinHost } from "@/features/vaghtin/host.mjs";
+import ManagementShortcuts from "./features/vaghtin/Dashboard.vue";
+import { isVaghtinHost } from "./features/vaghtin/host.mjs";
 import { mapGetters } from "vuex";
 import UserTransactions from "./components/mixed/userTransactions";
 import DashboardBanners from "./components/ads/dashboardBanners";
