@@ -295,6 +295,16 @@ keywords: [
   },
   {
     categories: ["ecommerce", "business"],
+    name: "لیبل طلای پرو",
+    nameKey: "categories.gold_label_pro",
+    route: "qr.gold.label.pro",
+    icon: "mdi-diamond-stone",
+    colors: ["#957541", "#FCCF5B", "#BE9639"],
+    fadedcolors: ["#95754133", "#FCCF5B33", "#BE963933"],
+    keywords: ["لیبل طلای پرو", "gold label pro", "طلا", "جواهر", "لیبل طلای پرو", "گالری طلا", "وزن", "عیار", "شناسنامه طلا", "gold", "سکه", "انگشتر", "گردنبند", "اجرت", "طلافروشی", "بارکد طلا"]
+  },
+  {
+    categories: ["ecommerce", "business"],
     name: "لیبل محصول",
     nameKey: "categories.product_label",
     route: "qr.product.label",
