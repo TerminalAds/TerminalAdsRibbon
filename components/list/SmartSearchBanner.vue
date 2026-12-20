@@ -1,15 +1,21 @@
 <template>
   <div class="smart-banner-wrapper mt-2 mb-0 px-2 px-md-0 w-100">
-    <div class="glass-banner elevation-0 py-2 px-4 px-sm-6 text-center mx-0 w-100 position-relative">
-      
+    <div
+      class="glass-banner elevation-0 py-2 px-4 px-sm-6 text-center mx-0 w-100 position-relative"
+    >
       <!-- عنوان -->
       <div class="d-flex align-center justify-center mb-4">
-        <h3 class="banner-title text-sm-h6 font-weight-black mb-0">کیوآر بساز</h3>
-        <span class="banner-subtitle mr-2 text-body-2 font-weight-medium d-none d-sm-inline">| جستجو کن یا از دسته‌بندی انتخاب کن</span>
+        <h3 class="banner-title text-sm-h6 font-weight-black mb-0">
+          کیوآر بساز
+        </h3>
+        <span
+          class="banner-subtitle mr-2 text-body-2 font-weight-medium d-none d-sm-inline"
+          >| جستجو کن یا از دسته‌بندی انتخاب کن</span
+        >
       </div>
 
       <!-- جستجو -->
-      <div class="search-box-container mx-auto mb-4" style="max-width: 800px;">
+      <div class="search-box-container mx-auto mb-4" style="max-width: 800px">
         <v-text-field
           v-model="searchQuery"
           @keyup.enter="openSearchDialog"
@@ -26,100 +32,117 @@
       </div>
 
       <!-- چیپ‌های دسته‌بندی -->
-      <div class="category-filter-row d-flex align-center mb-0 mx-auto pb-2" style="max-width: 100%;">
+      <!-- <div
+        class="category-filter-row d-flex align-center mb-0 mx-auto pb-2"
+        style="max-width: 100%"
+      >
         <button
           v-for="cat in qrCategories"
           :key="cat.id"
           class="category-chip flex-shrink-0"
           :class="{ 'category-chip--active': selectedCategory === cat.id }"
-          :style="selectedCategory === cat.id ? { backgroundColor: cat.color + '15', borderColor: cat.color, color: cat.color } : {}"
+          :style="
+            selectedCategory === cat.id
+              ? {
+                  backgroundColor: cat.color + '15',
+                  borderColor: cat.color,
+                  color: cat.color,
+                }
+              : {}
+          "
           @click="selectCategory(cat.id)"
         >
-          <v-icon 
-            small 
-            class="mr-1" 
+          <v-icon
+            small
+            class="mr-1"
             :color="selectedCategory === cat.id ? cat.color : '#64748b'"
           >
             {{ cat.icon }}
           </v-icon>
           <span class="font-weight-bold">{{ cat.label }}</span>
         </button>
-      </div>
+      </div> -->
 
-    <!-- اسلایدر -->
-<div class="featured-slider-box d-flex align-center justify-center mx-auto" style="max-width: 95%;">
-  <v-btn 
-    icon 
-    class="slider-nav-btn mx-1 elevation-1 d-none d-sm-flex" 
-    @click="manualScroll('right')"
-  >
-    <v-icon color="#475569">mdi-chevron-right</v-icon>
-  </v-btn>
-
-  <v-slide-group 
-    v-model="sliderIndex"
-    ref="sliderRef"
-    class="py-2 w-100 custom-slide-group" 
-    :show-arrows="false"
-  >
-    <v-slide-item 
-      v-for="(item, i) in displayItems" 
-      :key="item.route"
-    >
-      <v-tooltip bottom color="rgba(15, 23, 42, 0.95)" transition="slide-y-transition">
-        <template v-slot:activator="{ on: tooltipOn, attrs: tooltipAttrs }">
-          <div class="slide-card-container mx-1 mx-sm-2 py-2 d-flex flex-column align-center">
-            <v-card
-              v-bind="tooltipAttrs"
-              v-on="tooltipOn"
-              class="category-app-card d-flex align-center justify-center position-relative"
-              height="54"
-              width="54"
-              rounded="xl"
-              @click="goToRoute(item.route)"
-              :style="{
-                background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})`,
-                boxShadow: `0 8px 16px ${item.colors[0]}40`
-              }"
-            >
-              <!-- تاج Pro -->
-              <v-icon v-if="item.pro" class="integrated-crown" size="14">mdi-crown</v-icon>
-
-              <img v-if="item.image" :src="item.image" width="28" height="28" style="object-fit: contain;" />
-              <v-icon v-else color="#ffffff" size="26">{{ item.icon }}</v-icon>
-            </v-card>
-
-            <span class="mobile-item-label mt-1 text-center d-block d-sm-none">
-              {{ item.nameKey ? $t(item.nameKey) : item.name }}
-            </span>
+      <section
+        dir="rtl"
+        aria-label="انواع کیوآر"
+        @keydown.left.prevent="move(1)"
+        @keydown.right.prevent="move(-1)"
+      >
+        <div class="qr-carousel">
+          <v-btn
+            v-if="pageCount > 1"
+            icon
+            aria-label="صفحه قبلی"
+            @click="move(-1)"
+            ><v-icon>mdi-chevron-right</v-icon></v-btn
+          >
+          <div ref="viewport" class="qr-viewport">
+            <transition :name="forward ? 'qr-next' : 'qr-prev'" mode="out-in">
+              <div
+                :key="selectedCategory + ':' + page"
+                class="qr-grid"
+                :style="{
+                  '--columns': Math.max(1, Math.ceil(pageItems.length / 2)),
+                }"
+              >
+                <button
+                  v-for="item in pageItems"
+                  :key="item.route"
+                  type="button"
+                  class="qr-item"
+                  @click="goToRoute(item.route)"
+                  :title="item.nameKey ? $t(item.nameKey) : item.name"
+                >
+                  <span
+                    class="qr-icon"
+                    :style="{
+                      background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})`,
+                      boxShadow: `0 5px 12px ${item.colors[0]}40`,
+                    }"
+                  >
+                    <v-icon v-if="item.pro" class="integrated-crown" size="14"
+                      >mdi-crown</v-icon
+                    >
+                    <img
+                      v-if="item.image"
+                      :src="item.image"
+                      alt=""
+                      width="28"
+                      height="28"
+                      style="object-fit: contain"
+                    />
+                    <v-icon v-else color="white" size="26">{{
+                      item.icon
+                    }}</v-icon>
+                  </span>
+                  <span class="qr-label">{{
+                    item.nameKey ? $t(item.nameKey) : item.name
+                  }}</span>
+                </button>
+              </div>
+            </transition>
           </div>
-        </template>
-        <span class="font-weight-bold">{{ item.nameKey ? $t(item.nameKey) : item.name }}</span>
-      </v-tooltip>
-    </v-slide-item>
-  </v-slide-group>
-
-  <v-btn 
-    icon 
-    class="slider-nav-btn mx-1 elevation-1 d-none d-sm-flex" 
-    @click="manualScroll('left')"
-  >
-    <v-icon color="#475569">mdi-chevron-left</v-icon>
-  </v-btn>
-</div>
-
-      <div class="mt-3">
-        <v-btn 
-          text 
-          rounded 
-          class="modern-show-all-btn font-weight-bold px-4" 
-          color="primary"
-          @click="$emit('show-all')"
-        >
-          <span>همه کیوآرها</span>
-          <v-icon small right class="mr-1">mdi-arrow-left</v-icon>
-        </v-btn>
-      </div>
+          <v-btn
+            v-if="pageCount > 1"
+            icon
+            aria-label="صفحه بعدی"
+            @click="move(1)"
+            ><v-icon>mdi-chevron-left</v-icon></v-btn
+          >
+        </div>
+        <div v-if="pageCount > 1" class="d-flex justify-center">
+          <button
+            v-for="n in dots"
+            :key="n"
+            type="button"
+            class="qr-dot"
+            :aria-label="'صفحه ' + (n + 1) + ' از ' + pageCount"
+            :aria-current="n === page ? 'page' : null"
+            @click="move(n - page)"
+          ></button>
+        </div>
+      </section>
     </div>
     <!-- پاپ‌آپ نتایج جستجو -->
     <custom-popup
@@ -140,55 +163,92 @@
                 v-for="(result, index) in searchResults"
                 :key="index"
                 class="mb-2 rounded-lg elevation-1"
-                style="border: 1px solid #eee;"
+                style="border: 1px solid #eee"
               >
                 <!-- آواتار نتایج مشابه دکمه‌های اصلی -->
                 <v-list-item-avatar rounded size="44" class="mr-0 ml-3">
-                  <div 
+                  <div
                     class="d-flex align-center justify-center rounded-lg position-relative w-100 h-100"
-                    :style="{ background: `linear-gradient(135deg, ${result.item.colors[0]}, ${result.item.colors[1]})` }"
+                    :style="{
+                      background: `linear-gradient(135deg, ${result.item.colors[0]}, ${result.item.colors[1]})`,
+                    }"
                   >
                     <!-- تاج Pro یکپارچه در جستجو -->
-                    <v-icon v-if="result.item.pro" class="integrated-crown2" size="12">mdi-crown</v-icon>
-                    
-                    <img v-if="result.item.image" :src="result.item.image" width="24" height="24" style="object-fit: contain;" />
-                    <v-icon v-else color="#ffffff" size="24">{{ result.item.icon }}</v-icon>
+                    <v-icon
+                      v-if="result.item.pro"
+                      class="integrated-crown2"
+                      size="12"
+                      >mdi-crown</v-icon
+                    >
+
+                    <img
+                      v-if="result.item.image"
+                      :src="result.item.image"
+                      width="24"
+                      height="24"
+                      style="object-fit: contain"
+                    />
+                    <v-icon v-else color="#ffffff" size="24">{{
+                      result.item.icon
+                    }}</v-icon>
                   </div>
                 </v-list-item-avatar>
 
                 <v-list-item-content class="py-0 text-right">
                   <v-list-item-title class="font-weight-bold text-body-2">
-                    {{ result.item.nameKey ? $t(result.item.nameKey) : result.item.name }}
+                    {{
+                      result.item.nameKey
+                        ? $t(result.item.nameKey)
+                        : result.item.name
+                    }}
                   </v-list-item-title>
                 </v-list-item-content>
                 <v-list-item-action class="my-0">
-                  <v-btn small depressed class="btn-get-code rounded-lg" @click="goToRoute(result.item.route)">
+                  <v-btn
+                    small
+                    depressed
+                    class="btn-get-code rounded-lg"
+                    @click="goToRoute(result.item.route)"
+                  >
                     ساخت
                     <v-icon right small>mdi-arrow-left</v-icon>
                   </v-btn>
                 </v-list-item-action>
               </v-list-item>
             </v-list>
-
           </template>
 
           <template v-else>
             <div class="text-center py-4">
-              <v-icon size="48" color="grey lighten-1" class="mb-2">mdi-magnify-close</v-icon>
+              <v-icon size="48" color="grey lighten-1" class="mb-2"
+                >mdi-magnify-close</v-icon
+              >
               <h4 class="grey--text text--darken-2 mb-1">موردی پیدا نشد!</h4>
               <p class="grey--text mb-4">آیا کیوآر خاصی مد نظر شماست؟</p>
-              
+
               <v-divider class="my-3"></v-divider>
-              
-                           <div class="rounded-lg pa-3 text-center" style="background-color: #f0f8ff;">
-                <p class="mb-2 font-weight-bold text-primary text-caption">نیاز به راهنمایی یا ساخت کیوآر اختصاصی دارید؟</p>
-                <div class="mb-3 d-flex align-center justify-center font-weight-medium text-body-2 text-dark">
-                  <v-icon right color="red" small class="ml-1">mdi-phone-outline</v-icon>
+
+              <div
+                class="rounded-lg pa-3 text-center"
+                style="background-color: #f0f8ff"
+              >
+                <p class="mb-2 font-weight-bold text-primary text-caption">
+                  نیاز به راهنمایی یا ساخت کیوآر اختصاصی دارید؟
+                </p>
+                <div
+                  class="mb-3 d-flex align-center justify-center font-weight-medium text-body-2 text-dark"
+                >
+                  <v-icon right color="red" small class="ml-1"
+                    >mdi-phone-outline</v-icon
+                  >
                   گفتگو با پشتیبانی: 02191017077
                 </div>
-                
+
                 <!-- دکمه‌های شبکه‌های اجتماعی -->
-                <div class="d-flex justify-center align-center flex-wrap" style="gap: 10px;">
+                <div
+                  class="d-flex justify-center align-center flex-wrap"
+                  style="gap: 10px"
+                >
                   <a
                     v-for="item in supportSocials"
                     :key="item.id"
@@ -202,7 +262,6 @@
                   </a>
                 </div>
               </div>
-
             </div>
           </template>
         </v-card-text>
@@ -214,13 +273,17 @@
 <script>
 import Fuse from "fuse.js";
 import persianJs from "persianjs";
-import { activeQRCategories, qrCategories, stopWords } from "../../assets/js/layout/searchIntents.js"; 
+import {
+  activeQRCategories,
+  qrCategories,
+  stopWords,
+} from "../../assets/js/layout/searchIntents.js";
 
 export default {
   name: "SmartSearchBanner",
   data() {
     return {
-            supportSocials: [
+      supportSocials: [
         {
           id: "telegram",
           link: "https://t.me/qrland999",
@@ -250,7 +313,7 @@ export default {
           link: "https://ble.ir/qrland999",
           bgClass: "bg-bale",
           svg: `<svg viewBox="0 0 48 48"><path fill="#ffffff" d="m47.93,22.35C46.76,3.71,25.03-6.45,9.95,4.53c-1.8-1.35-3.61-2.71-5.52-3.9C3.61.06,2.54-.22,1.6.22-.37,1.07.05,3.05.02,4.8c-.01,6.55,0,13.11,0,19.66.12,15.28,15.28,26.73,30.02,22.74,10.97-2.72,18.81-13.58,17.9-24.85Zm-10.49-.85c-3.28,3.27-6.55,6.55-9.83,9.82-1.03,1.03-2.07,2.07-3.1,3.1-.74.81-1.66,1.48-2.75,1.69-1.49.33-3.13-.12-4.23-1.19-.38-.45-7.59-7.51-7.82-7.85-.52-.62-.87-1.38-1.01-2.18-.66-3.19,2.54-6.21,5.69-5.37,2.04.3,4.89,4.14,6.38,5.38,2.66-2.66,5.32-5.32,7.98-7.98,1.24-1.13,2.26-2.54,3.7-3.43,5.28-2.61,9.54,4.31,4.99,8Z"/></svg>`,
-        }
+        },
       ],
       searchQuery: "",
       searchResults: [],
@@ -259,104 +322,93 @@ export default {
       selectedCategory: null,
       fuseInstance: null,
       searchDialog: false,
-      sliderIndex: 0
+      page: 0,
+      columns: 6,
+      forward: true,
     };
   },
   computed: {
-        displayItems() {
+    displayItems() {
       if (!this.selectedCategory) return this.activeQRCategories;
-      
-      return this.activeQRCategories.filter(item => {
-        const cat = this.qrCategories.find((c) => c.id === this.selectedCategory);
+
+      return this.activeQRCategories.filter((item) => {
+        const cat = this.qrCategories.find(
+          (c) => c.id === this.selectedCategory,
+        );
         if (!cat) return false;
         const itemCats = Array.isArray(item.categories) ? item.categories : [];
         return cat.matches.some((m) => itemCats.includes(m));
       });
     },
+    pageCount() {
+      const count = this.displayItems.length;
+      const preferred = Math.min(1, Math.floor(count / 2));
+      return Math.max(1, preferred, Math.ceil(count / (2 * this.columns)));
+    },
+    pageItems() {
+      const start = Math.ceil(
+        (this.page * this.displayItems.length) / this.pageCount,
+      );
+      const end = Math.ceil(
+        ((this.page + 1) * this.displayItems.length) / this.pageCount,
+      );
+      return this.displayItems.slice(start, end);
+    },
+    dots() {
+      const start = Math.max(0, Math.min(this.page - 1, this.pageCount - 3));
+      return Array.from(
+        { length: Math.min(3, this.pageCount) },
+        (_, i) => start + i,
+      );
+    },
     sortedActiveItems() {
       if (!this.selectedCategory) return this.activeQRCategories;
       const matched = this.activeQRCategories.filter((item) =>
-        this.itemMatchesCategory(item, this.selectedCategory)
+        this.itemMatchesCategory(item, this.selectedCategory),
       );
       const rest = this.activeQRCategories.filter(
-        (item) => !this.itemMatchesCategory(item, this.selectedCategory)
+        (item) => !this.itemMatchesCategory(item, this.selectedCategory),
       );
       return [...matched, ...rest];
     },
   },
-   mounted() {
+  mounted() {
     const options = {
       includeScore: true,
-      threshold: 0.35, 
+      threshold: 0.35,
       ignoreLocation: true,
       keys: [
         { name: "keywords", weight: 0.7 },
-        { name: "name", weight: 0.3 }
-      ]
+        { name: "name", weight: 0.3 },
+      ],
     };
     this.fuseInstance = new Fuse(this.activeQRCategories, options);
-
-    // رفع باگ خالی شدن اسلایدر در هنگام تغییر سایز صفحه
-    window.addEventListener("resize", this.handleResize);
+    this.measure();
+    if (window.ResizeObserver) {
+      this._observer = new ResizeObserver(this.measure);
+      this._observer.observe(this.$refs.viewport);
+    } else window.addEventListener("resize", this.measure);
   },
   beforeDestroy() {
-    window.removeEventListener("resize", this.handleResize);
+    if (this._observer) this._observer.disconnect();
+    window.removeEventListener("resize", this.measure);
   },
   methods: {
-    manualScroll(direction) {
-    if (!this.$refs.sliderRef) return;
-    
-    // المان داخلی اسکرول‌شونده ویوتیفای
-    const wrapper = this.$refs.sliderRef.$el.querySelector('.v-slide-group__wrapper');
-    if (!wrapper) return;
-    const step = 200; 
-    const isRtl = this.$vuetify.rtl;
-
-    let offset = 0;
-    if (direction === 'left') {
-      offset = isRtl ? -step : step;
-    } else {
-      offset = isRtl ? step : -step;
-    }
-
-    wrapper.scrollBy({
-      left: offset,
-      behavior: 'smooth'
-    });
-  },
-        slideLeft() {
-      if (this.$refs.sliderRef) {
-        if (typeof this.$refs.sliderRef.scrollTo === "function") {
-          this.$refs.sliderRef.scrollTo("prev");
-        }
-      }
+    measure() {
+      this.columns = Math.max(
+        1,
+        Math.floor(this.$refs.viewport.clientWidth / 80),
+      );
+      this.page = Math.min(this.page, this.pageCount - 1);
     },
-    slideRight() {
-      if (this.$refs.sliderRef) {
-        if (typeof this.$refs.sliderRef.scrollTo === "function") {
-          this.$refs.sliderRef.scrollTo("next");
-        }
-      }
-    },
-
-    handleResize() {
-      if (this.$refs.sliderRef) {
-        if (typeof this.$refs.sliderRef.setWidths === "function") {
-          this.$refs.sliderRef.setWidths();
-        }
-      }
+    move(delta) {
+      this.forward = delta > 0;
+      this.page = (this.page + delta + this.pageCount) % this.pageCount;
     },
     selectCategory(categoryId) {
-      this.selectedCategory = this.selectedCategory === categoryId ? null : categoryId;
-      this.sliderIndex = 0;
-      this.$nextTick(() => {
-        if (this.$refs.sliderRef) {
-          if (typeof this.$refs.sliderRef.setWidths === "function") {
-            this.$refs.sliderRef.setWidths();
-          }
-          this.$refs.sliderRef.scrollOffset = 0; 
-        }
-      });
+      this.page = 0;
+      this.selectedCategory =
+        this.selectedCategory === categoryId ? null : categoryId;
     },
     itemMatchesCategory(item, catId) {
       const cat = this.qrCategories.find((c) => c.id === catId);
@@ -366,54 +418,68 @@ export default {
     },
 
     getWrapperStyle(item) {
-      if (!this.selectedCategory || this.itemMatchesCategory(item, this.selectedCategory)) {
+      if (
+        !this.selectedCategory ||
+        this.itemMatchesCategory(item, this.selectedCategory)
+      ) {
         return {
           opacity: "1",
           transform: "scale(1)",
-          transition: "all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)"
+          transition: "all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)",
         };
       }
       return {
         opacity: "0.32",
         transform: "scale(0.9)",
-        transition: "all 0.3s ease"
+        transition: "all 0.3s ease",
       };
     },
 
-  cleanInput(text) {
-    if (!text) return "";
-    
-    let cleaned = text
-      .toLowerCase() // تبدیل انگلیسی به حروف کوچک
-      .replace(/ي/g, "ی") // اصلاح ی عربی
-      .replace(/ك/g, "ک") // اصلاح ک عربی
-      .replace(/[\u200C]/g, " ") // تبدیل نیم‌فاصله به فاصله (کارت‌ویزیت -> کارت ویزیت)
-      .replace(/\s+/g, " ") // تبدیل چند فاصله به یک فاصله
-      .trim();
+    cleanInput(text) {
+      if (!text) return "";
 
-    if (stopWords && stopWords.length > 0) {
-      const regex = new RegExp(`(?:^|\\s)(${stopWords.join('|')})(?=\\s|$)`, 'gi');
-      cleaned = cleaned.replace(regex, ' ');
-      cleaned = cleaned.replace(/\s+/g, " ").trim();
-    }
+      let cleaned = text
+        .toLowerCase() // تبدیل انگلیسی به حروف کوچک
+        .replace(/ي/g, "ی") // اصلاح ی عربی
+        .replace(/ك/g, "ک") // اصلاح ک عربی
+        .replace(/[\u200C]/g, " ") // تبدیل نیم‌فاصله به فاصله (کارت‌ویزیت -> کارت ویزیت)
+        .replace(/\s+/g, " ") // تبدیل چند فاصله به یک فاصله
+        .trim();
 
-    if (typeof persianJs !== 'undefined') {
-      cleaned = persianJs(cleaned).arabicChar().englishNumber().toString();
-    }
-    return cleaned;
-  },
+      if (stopWords && stopWords.length > 0) {
+        const regex = new RegExp(
+          `(?:^|\\s)(${stopWords.join("|")})(?=\\s|$)`,
+          "gi",
+        );
+        cleaned = cleaned.replace(regex, " ");
+        cleaned = cleaned.replace(/\s+/g, " ").trim();
+      }
 
-  openSearchDialog() {
-    if (!this.searchQuery || this.searchQuery.length < 2) return;
-    
-    const optimizedQuery = this.cleanInput(this.searchQuery);
-    
-    const finalQuery = optimizedQuery.length > 0 ? optimizedQuery : this.cleanInput(this.searchQuery.replace(new RegExp(`\\b(${stopWords.join('|')})\\b`, 'gi'), ''));
-    
-    const rawResults = this.fuseInstance.search(finalQuery);
-    this.searchResults = rawResults.slice(0, 4);
-    this.searchDialog = true;
-  },
+      if (typeof persianJs !== "undefined") {
+        cleaned = persianJs(cleaned).arabicChar().englishNumber().toString();
+      }
+      return cleaned;
+    },
+
+    openSearchDialog() {
+      if (!this.searchQuery || this.searchQuery.length < 2) return;
+
+      const optimizedQuery = this.cleanInput(this.searchQuery);
+
+      const finalQuery =
+        optimizedQuery.length > 0
+          ? optimizedQuery
+          : this.cleanInput(
+              this.searchQuery.replace(
+                new RegExp(`\\b(${stopWords.join("|")})\\b`, "gi"),
+                "",
+              ),
+            );
+
+      const rawResults = this.fuseInstance.search(finalQuery);
+      this.searchResults = rawResults.slice(0, 4);
+      this.searchDialog = true;
+    },
 
     goToRoute(routeName) {
       this.searchDialog = false;
@@ -427,10 +493,10 @@ export default {
       if (window.Goftino) {
         window.Goftino.open();
       } else {
-        window.open('https://goftino.com/c/7WvGxT', '_blank');
+        window.open("https://goftino.com/c/7WvGxT", "_blank");
       }
-    }
-  }
+    },
+  },
 };
 </script>
 
@@ -455,7 +521,6 @@ export default {
 .banner-subtitle {
   color: #64748b;
 }
-
 
 /* اینپوت شیشه‌ای */
 .custom-glass-search {
@@ -492,12 +557,14 @@ export default {
   /* box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important; */
   /* border: 1px solid rgba(226, 232, 240, 0.6); */
   transition: all 0.3s ease;
-
 }
 
-::v-deep .custom-glass-search.v-input--is-focused .v-input__control .v-input__slot {
+::v-deep
+  .custom-glass-search.v-input--is-focused
+  .v-input__control
+  .v-input__slot {
   background-color: #ffffff !important;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
   border-color: #cbd5e1;
 }
 
@@ -517,8 +584,7 @@ export default {
   color: #475569;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
 }
 
 .category-chip:hover {
@@ -555,7 +621,7 @@ export default {
   transition: all 0.2s ease;
   z-index: 2;
   width: 36px !important;
-  height:36px !important;
+  height: 36px !important;
 }
 
 .slider-nav-btn:hover {
@@ -584,7 +650,9 @@ export default {
 
 /* کارت‌های اپلیکیشن */
 .category-app-card {
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s ease;
   cursor: pointer;
   border: 1.5px solid rgba(255, 255, 255, 0.4);
 }
@@ -600,20 +668,20 @@ export default {
   top: -4px;
   right: -4px;
   background: #1e293b;
-  border: 1.5px solid #FFffff;
+  border: 1.5px solid #ffffff;
   border-radius: 50%;
   width: 18px;
   height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   z-index: 3;
 }
 
 /* دکمه نمایش همه */
 .modern-show-all-btn {
-    letter-spacing: normal;
+  letter-spacing: normal;
   text-transform: none !important;
   background: #ffffff !important;
   border: 1px solid rgba(0, 0, 0, 0.08) !important;
@@ -626,33 +694,121 @@ export default {
   transform: translateY(-2px);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1) !important;
 }
+.qr-carousel {
+  display: flex;
+  align-items: center;
+}
+.qr-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.qr-dot {
+  width: 26px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+}
+.qr-dot::after {
+  content: "";
+  background: #94a3b8;
+  width: 8px;
+  height: 8px;
+  border-radius: 12px;
+  transition: width 0.2s;
+}
+.qr-dot[aria-current]::after {
+  width: 20px;
+  background: #007991;
+}
+.qr-next-enter-active,
+.qr-next-leave-active,
+.qr-prev-enter-active,
+.qr-prev-leave-active {
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s;
+}
+.qr-next-enter,
+.qr-prev-leave-to {
+  transform: translateX(-18%);
+  opacity: 0;
+}
+.qr-prev-enter,
+.qr-next-leave-to {
+  transform: translateX(18%);
+  opacity: 0;
+}
+.qr-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  grid-auto-flow: row;
+  gap: 14px 4px;
+  padding: 14px 0 8px;
+  min-height: 238px;
+}
+.qr-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+  color: #1e293b;
+  font: inherit;
+}
+.qr-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  transition: transform 0.2s;
+}
+.qr-item:hover .qr-icon {
+  transform: translateY(-3px);
+}
+.qr-label {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
 .integrated-crown {
   position: absolute;
   top: 4px;
-  left: 9px; 
+  left: 9px;
   color: #ffffff !important;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-  transform: rotate(-0deg); 
+  transform: rotate(-0deg);
   z-index: 3;
 }
 .integrated-crown2 {
   position: absolute;
   top: -12px;
-  left: -8px; 
+  left: -8px;
   color: #ffffff !important;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-  transform: rotate(-0deg); 
+  transform: rotate(-0deg);
   z-index: 3;
 }
 
-.w-100 { width: 100% !important; }
-.h-100 { height: 100% !important; }
+.w-100 {
+  width: 100% !important;
+}
+.h-100 {
+  height: 100% !important;
+}
 .category-filter-row {
   gap: 8px;
   overflow-x: auto;
-  flex-wrap: nowrap; 
-  scrollbar-width: none; 
-  -webkit-overflow-scrolling: touch; 
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   padding-right: 4px;
 }
 
@@ -680,7 +836,7 @@ export default {
   color: #475569;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
 }
 .slide-card-container {
   width: 76px !important;
@@ -763,10 +919,19 @@ export default {
   display: block;
 }
 
-.bg-tele { background: linear-gradient(135deg, #2aabee 0%, #229ed9 100%); }
-.bg-wa { background: linear-gradient(135deg, #25d366 0%, #128c7e 100%); }
-.bg-rubika { background: linear-gradient(135deg, #ff8000 0%, #e65100 100%); }
-.bg-eitaa { background: linear-gradient(135deg, #ff7043 0%, #d84315 100%); }
-.bg-bale { background: linear-gradient(135deg, #1eb686 0%, #00897b 100%); }
-
+.bg-tele {
+  background: linear-gradient(135deg, #2aabee 0%, #229ed9 100%);
+}
+.bg-wa {
+  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+}
+.bg-rubika {
+  background: linear-gradient(135deg, #ff8000 0%, #e65100 100%);
+}
+.bg-eitaa {
+  background: linear-gradient(135deg, #ff7043 0%, #d84315 100%);
+}
+.bg-bale {
+  background: linear-gradient(135deg, #1eb686 0%, #00897b 100%);
+}
 </style>
