@@ -1,48 +1,34 @@
 <template>
-  <div :test="isShowNav" :test2="isShowMobile">
-    <v-navigation-drawer v-model="navShow" app right style="z-index: 999">
+  <div>
+    <v-bottom-sheet v-if="mobile" v-model="navShow" eager inset :retain-focus="false">
+      <Menu mobile :visible="navShow" />
+    </v-bottom-sheet>
+    <v-navigation-drawer v-else v-model="navShow" app right style="z-index: 999">
       <Menu :visible="navShow"/>
     </v-navigation-drawer>
   </div>
 </template>
 
 <script>
-import {mapGetters} from "vuex";
 import Menu from './Menu'
 
 export default {
   name: "Navigation",
   components: {Menu},
-  data() {
-    return {
-      navShow: false,
-      mobileShow: false,
-    }
-  },
   created() {
-    (['dashboard'].includes(this.$route.name) && !this.navShow) && (this.toggleMobileMenu())
+    if (!this.mobile && this.$route.name === 'dashboard') this.navShow = true;
   },
-
   computed: {
-    ...mapGetters(['menu/isShow', 'menu/isMobileShow']),
-    isShowNav() {
-      let showing = this['menu/isShow'];
-      this.navShow = showing;
-      return showing;
+    mobile() {
+      return this.$vuetify.breakpoint.smAndDown;
     },
-    isShowMobile() {
-      let showing = this['menu/isMobileShow'];
-      this.mobileShow = showing;
-      return showing;
+    navShow: {
+      get() { return this.$store.getters['menu/isShow']; },
+      set(value) { this.$store.dispatch('menu/isShow', value); }
     }
   },
   watch: {
-    navShow() {
-      this.$store.dispatch('menu/isShow', this.navShow)
-    },
-    mobileShow() {
-      this.$store.dispatch('menu/isMobileShow', this.mobileShow)
-    }
+    mobile() { this.navShow = false; }
   }
 }
 </script>

@@ -1,5 +1,5 @@
 <template>
-  <v-list v-if="rerender" dark>
+  <v-list v-if="rerender" dark :class="{ 'mobile-list': mobile }">
     <custom-popup
       v-model="openPaymentUrlLink"
       :cons="{ title: 'لینک پرداخت' }"
@@ -39,6 +39,39 @@
       </v-card>
     </custom-popup>
 
+    <v-sheet v-if="mobile" class="mobile-menu" dir="rtl" dark>
+      <header class="mobile-header">
+        <img :src="DConfigs.header_logo" alt="" height="32" />
+        <strong>منو</strong>
+        <v-btn icon aria-label="بستن منو" @click="closeMenu"><v-icon>mdi-close</v-icon></v-btn>
+      </header>
+      <div class="mobile-body">
+        <div class="tile-grid">
+          <a class="menu-tile" :href="homeLink()" @click="closeMenu"><v-icon>mdi-home</v-icon>{{ i18n.t('CONTACTS.HOME') }}</a>
+          <router-link class="menu-tile" to="/dashboard" @click.native="closeMenu"><v-icon>mdi-view-dashboard</v-icon>{{ i18n.t('dashboard_origin') }}</router-link>
+        </div>
+        <v-progress-linear v-if="DLoading.menus" class="mt-4" indeterminate color="white" />
+        <v-btn v-else-if="!sectionStatus.menus" text @click="getMenus">{{ i18n.t('get_menu_again') }} <v-icon>mdi-reload</v-icon></v-btn>
+        <section v-for="group in mobileGroups" v-else :key="group.id" class="menu-section">
+          <h3><v-icon v-if="menuIcon(group, '')" small>{{ menuIcon(group) }}</v-icon>{{ group.title }}</h3>
+          <div class="tile-grid">
+            <router-link v-for="item in group.children" :key="item.id" class="menu-tile"
+              :to="'/' + item.slug" @click.native="closeMenu">
+              <v-icon>{{ menuIcon(item) }}</v-icon>
+              <span>{{ menuTitle(item) }}</span>
+            </router-link>
+          </div>
+        </section>
+        <section class="menu-section">
+          <h3>سایر امکانات</h3>
+          <div class="tile-grid">
+            <button type="button" class="menu-tile" :disabled="downloading" @click="downloadDorsandesk"><v-icon>mdi-cloud-download-outline</v-icon>دانلود دورسان‌دسک</button>
+            <button v-if="ribbon_can('send_payment_link')" type="button" class="menu-tile" @click="openPaymentUrlLink = true"><v-icon>mdi-hand-coin</v-icon>لینک پرداخت</button>
+          </div>
+        </section>
+      </div>
+    </v-sheet>
+    <template v-else>
     <v-list-item @click="toggleMobileMenu()">
       <v-list-item-content>
         <div class="text-center">
@@ -104,7 +137,7 @@
             @click="toggleMobileMenu()"
           >
             <v-list-item-icon>
-              <v-icon>mdi-circle-small</v-icon>
+              <v-icon>{{ menuIcon(item, 'mdi-circle-small') }}</v-icon>
             </v-list-item-icon>
             <v-list-item-title
               v-text="
@@ -125,6 +158,7 @@
             @click="item.selectedItem = true"
           >
             <template v-slot:activator>
+              <v-list-item-icon v-if="menuIcon(item, '')"><v-icon>{{ menuIcon(item) }}</v-icon></v-list-item-icon>
               <v-list-item-title
                 >{{
                   "MENUS." + item.name !== i18n.t("MENUS." + item.name)
@@ -144,7 +178,7 @@
               @click="toggleMobileMenu()"
             >
               <v-list-item-icon>
-                <v-icon>mdi-menu-left</v-icon>
+                <v-icon>{{ menuIcon(sub, 'mdi-menu-left') }}</v-icon>
               </v-list-item-icon>
               <v-list-item-title
                 v-text="
@@ -176,6 +210,7 @@
       </v-list-item-icon>
       <v-list-item-title>لینک پرداخت</v-list-item-title>
     </v-list-item>
+    </template>
   </v-list>
 </template>
 
@@ -191,6 +226,7 @@ export default {
   components: { priceInput, CustomPopup },
   props: {
     visible: Boolean,
+    mobile: Boolean,
   },
   data: () => ({
     i18n,
@@ -214,7 +250,17 @@ export default {
     this.$root.$on("getMenus", this.getMenus);
     this.getMenus();
   },
+  beforeDestroy() {
+    this.$root.$off('getMenus', this.getMenus);
+  },
   computed: {
+    mobileGroups() {
+      const links = this.items.filter(item => item && !item.children);
+      const groups = this.items.filter(item => item && item.children && item.children.length)
+        .map(item => ({ ...item, title: this.menuTitle(item) }));
+      if (links.length) groups.unshift({ id: 'quick', title: 'دسترسی سریع', children: links });
+      return groups;
+    },
     ...mapGetters(["layoutConfig", "getClasses"]),
     ...mapGetters("ribbon", ["DLoading", "sectionStatus"]),
   },
@@ -230,6 +276,20 @@ export default {
   },
   methods: {
     ...mapActions("ribbon", ["setMenus", "toggleLoading", "setSectionStatus"]),
+    closeMenu() {
+      this.$store.dispatch('menu/isShow', false);
+    },
+    menuTitle(item) {
+      const key = 'MENUS.' + item.name;
+      return i18n.t(key) === key ? item.name : i18n.t(key);
+    },
+    menuIcon(item, fallback = 'mdi-apps') {
+      const image = typeof item.image === 'string' ? item.image.trim() : '';
+      if (/^mdi-[a-z0-9-]+$/i.test(image)) return image;
+      const icon = typeof item.icon === 'string' ? item.icon.trim() : '';
+      if (!icon) return fallback;
+      return icon.startsWith('mdi-') || icon.includes('_') || icon.includes(' ') ? icon : 'mdi-' + icon;
+    },
     getMenus() {
       this.toggleLoading({ field: "menus", status: true });
       try {
@@ -306,6 +366,31 @@ export default {
 </script>
 
 <style scoped>
+.v-list.mobile-list { background: transparent; padding: 0; }
+.v-sheet.mobile-menu {
+  background: linear-gradient(145deg, #064db4, #00796f);
+  border-radius: 22px 22px 0 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow: hidden;
+}
+.mobile-header { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid #ffffff30; }
+.mobile-header strong { flex:1; text-align:right; }
+.mobile-body { overflow-y:auto; overscroll-behavior:contain; padding:16px 14px calc(18px + env(safe-area-inset-bottom)); }
+.menu-section h3 { display:flex; align-items:center; gap:8px; margin:20px 0 10px; font-size:14px; color:white; }
+.menu-section h3::after { content:''; flex:1; height:1px; background:#ffffff40; }
+.tile-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+@media(min-width: 420px) { .tile-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(min-width: 600px) { .tile-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+.mobile-menu .menu-tile {
+  aspect-ratio:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:7px; padding:5px; background:#ffffff18; border:1px solid #ffffff30; border-radius:15px;
+  text-align:center; text-decoration:none; font-size:12px; line-height:1.5; color:white; overflow-wrap:anywhere;
+}
+.menu-tile .v-icon { color:#a2ffdb; font-size:28px; }
+.menu-tile.router-link-exact-active, .menu-tile:active { background:#ffffff38; border-color:#a2ffdb; }
 .group-wrapper >>> .active-child {
   background-color: rgba(255, 255, 255, 0.5);
 }
